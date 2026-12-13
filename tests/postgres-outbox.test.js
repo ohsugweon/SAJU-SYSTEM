@@ -12,7 +12,9 @@ async function caseInsert(pool,caseId,opts={}){
  await pool.query("INSERT INTO consent_records(case_id,purpose,granted,policy_version) VALUES ($1,'SERVICE',$2,'test'),($1,'SMS_NOTICE',$3,'test')",[caseId,opts.service!==false,opts.sms===true]);
 }
 test('P3 PostgreSQL real concurrent outbox, permissions, terminal state',{skip:!url?'Requires isolated TEST_DATABASE_URL':false,timeout:60000},async()=>{
- const pool=new pg.Pool({connectionString:url,max:8});
+ const bootstrap=new pg.Pool({connectionString:url,max:1});
+ try {await bootstrap.query('CREATE SCHEMA IF NOT EXISTS p3_isolated')} finally {await bootstrap.end()}
+ const pool=new pg.Pool({connectionString:url,max:8,options:'-c search_path=p3_isolated'});
  try{
   await pool.query(sql('db/migrations/001_core_schema.sql'));
   const id='SAJU-920001';await caseInsert(pool,id,{sms:true});
