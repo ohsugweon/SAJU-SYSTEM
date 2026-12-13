@@ -8,6 +8,7 @@ const {changeAdminAuthority}=require('../src/security/admin-authority-change');
 const {createAdminGateway}=require('../src/admin/gateway');
 const pgUrl=process.env.TEST_DATABASE_URL,pg=pgUrl?require('pg'):null;
 const now=2000000000000;
+const core=fs.readFileSync(path.resolve(__dirname,'../db/migrations/001_core_schema.sql'),'utf8');
 const script=fs.readFileSync(path.resolve(__dirname,'../db/migrations/007_admin_authority_sessions.sql'),'utf8');
 function request(cookie,csrf,method='GET',url='/api/admin/summary'){
  return {headers:{cookie,origin:'https://admin.example.test','x-csrf-token':csrf,
@@ -23,6 +24,7 @@ test('P29 PostgreSQL: durable hashes, authority changes, forced logout and audit
  try{await bootstrap.query('CREATE SCHEMA IF NOT EXISTS p29_isolated')}finally{await bootstrap.end()}
  const pool=new pg.Pool({connectionString:pgUrl,max:6,options:'-c search_path=p29_isolated'});
  try{
+  await pool.query(core);
   await pool.query(script);
   await pool.query("INSERT INTO admin_authorities(subject_id,role,enabled,session_not_before_ms) VALUES('synthetic-owner','OWNER',true,$1),('synthetic-reviewer','REVIEWER',true,$1)",[now-60000]);
   const {store,readAuthority}=createPostgresAdminStore({pool,clock:()=>now});
