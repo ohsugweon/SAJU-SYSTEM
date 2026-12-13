@@ -32,9 +32,15 @@ function createAdminGateway({pool,verifySession,checkCsrf,allowedOrigins,clock})
     const result=await approveCase({pool,authenticate:async()=>actor,request:req,caseId:match[1],action});
     return send(res,200,{caseId:result.caseId,status:result.status});
    }
-   if(!['/api/admin/summary','/api/admin/cases'].includes(url.pathname))
+   if(!['/api/admin/summary','/api/admin/cases','/api/admin/workflow'].includes(url.pathname))
     return send(res,404,{error:'NOT_FOUND'});
    const actor=await gate(req,{action:ACTIONS.CASE_LIST,mutation:false});
+   if(url.pathname==='/api/admin/workflow'){
+    if(req.method!=='GET')return send(res,405,{error:'METHOD_NOT_ALLOWED'});
+    if(url.search||url.hash)return send(res,400,{error:'INVALID_REQUEST'});
+    const result=await getWorkQueues(pool,actor);
+    return send(res,200,result);
+   }
    const read=createAdminReadHandler({db:pool,authenticate:async()=>actor});
    return read(req,res);
   }catch(e) {
