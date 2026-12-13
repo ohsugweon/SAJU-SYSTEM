@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {authorize,allowedTransition,safeCaseView,ACTIONS}=require('../src/admin/policy');
+const owner={enabled:true,role:'OWNER',mfaVerified:true,authAgeSeconds:30};
+test('disabled user denied',()=>assert.equal(authorize({...owner,enabled:false},ACTIONS.CASE_LIST),false));
+test('auditor cannot approve',()=>assert.equal(authorize({enabled:true,role:'AUDITOR'},ACTIONS.RESULT_APPROVE),false));
+test('MFA is mandatory for result approval',()=>assert.equal(allowedTransition({from:'PROCESSING',to:'READY',kind:'SAJU',actor:{...owner,mfaVerified:false},consentActive:true,reportVerified:true}).reason,'UNAUTHORIZED'));
+test('stale authentication blocks result approval',()=>assert.equal(allowedTransition({from:'PROCESSING',to:'READY',kind:'SAJU',actor:{...owner,authAgeSeconds:800},consentActive:true,reportVerified:true}).reason,'UNAUTHORIZED'));
+test('unverified report blocked',()=>assert.equal(allowedTransition({from:'PROCESSING',to:'READY',kind:'SAJU',actor:owner,consentActive:true,reportVerified:false}).reason,'REPORT_UNVERIFIED'));
+test('unverified payment blocked',()=>assert.equal(allowedTransition({from:'PENDING_PAYMENT',to:'PENDING_REVIEW',kind:'SAJU',actor:owner,consentActive:true,paymentVerified:false}).reason,'PAYMENT_UNVERIFIED'));
+test('consent withdrawal blocks approval',()=>assert.equal(allowedTransition({from:'PENDING_REVIEW',to:'APPROVED',kind:'SAJU',actor:owner,consentActive:false}).reason,'CONSENT_INACTIVE'));
+test('valid approval with MFA',()=>assert.equal(allowedTransition({from:'PENDING_REVIEW',to:'APPROVED',kind:'SAJU',actor:owner,consentActive:true}).ok,true));
+test('safe view never exposes birth or contact fields',()=>{const row={case_id:'SAJU-1',case_kind:'SAJU',status:'RECEIVED',email:'private@example.org',birth:'2000-01-01',secret:'never'};const out=safeCaseView(row);assert.equal(out.email,undefined);assert.equal(out.birth,undefined);assert.equal(out.secret,undefined)});
+test('no terminal state resurrection',()=>assert.equal(allowedTransition({from:'CANCELLED',to:'APPROVED',kind:'SAJU',actor:owner,consentActive:true}).reason,'INVALID_TRANSITION'));
