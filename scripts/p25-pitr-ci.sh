@@ -6,6 +6,7 @@ if [[ "$P25_SYNTHETIC_ONLY" != "1" || "$GITHUB_ACTIONS" != "true" ]]; then
 fi
 umask 077
 work="$(mktemp -d)"
+chmod 755 "$work" # permit container postgres UID to traverse CI-only mount
 source_name="p25-src-$GITHUB_RUN_ID"
 restore_name="p25-restore-$GITHUB_RUN_ID"
 cleanup() {
