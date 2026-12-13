@@ -24,3 +24,12 @@
 코드·합성 PostgreSQL 시험이 통과해도 정식 운영 전환은 **보류**. 테스트는 인터넷 연결/실서버/실고객 개인정보를 사용하지 않았으며 OCI 비용·외부 메시징·Google/Make 운영 변경·자동 실행을 하지 않는다.
 
 **주의**: 각 모듈의 API는 기존 프로덕션 구성요소를 실제 연결하지 않은 검증용 구성요소다. 특히 P31의 브라우저 바인딩은 반드시 신뢰된 서버 쿠키에 결합해야 하며, P36의 goLive=false는 의도된 안전 차단이다.
+
+## 마지막 GitHub Actions 재검증 결과
+- [전체 테스트](https://github.com/ohsugweon/SAJU-SYSTEM/actions/runs/49077095207): **356 통과 / 실패 0 / 건너뛰기 0**.
+- [공식 PostgreSQL 16 전체 백업·복원](https://github.com/ohsugweon/SAJU-SYSTEM/actions/runs/49077095247): 마이그레이션 **001~008**, **18개 테이블 및 합성 레코드 20건** 복원·해시 일치; 운영 DB 아님.
+- [WAL/PITR](https://github.com/ohsugweon/SAJU-SYSTEM/actions/runs/49077095348): 임시 PostgreSQL에서 복구 지점 이전 1건 유지, 이후 0건.
+- GitHub 단계 이슈 [#31](https://github.com/ohsugweon/SAJU-SYSTEM/issues/31)~[#36](https://github.com/ohsugweon/SAJU-SYSTEM/issues/36)에 단계별 미완료 의존성과 검수 증빙 기록.
+
+### 총괄 출고 판정
+**P30~P36 단계의 코드·합성시험을 완료했으나 실서비스 운영 전환 조건을 충족하지 못해 정식 운영은 미승인(NO-GO).** 따라서 실제 서비스 공개, 고객 발송, 실제 서버 배포는 실행하지 않는다.
