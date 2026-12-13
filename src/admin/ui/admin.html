@@ -9,17 +9,18 @@ main{max-width:1100px;margin:auto;padding:35px 22px}header{display:flex;justify-
 h1{font-size:27px;margin:4px 0}h2{font-size:19px;margin:0 0 16px}.subtitle{font-size:13px;color:var(--muted)}
 button,select{padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.stats article,.panel{background:white;border:1px solid var(--border);border-radius:13px;padding:22px}
-.stats strong{display:block;font-size:29px;margin-top:10px}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px}
+.stats strong{display:block;font-size:29px;margin-top:10px}.queue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.queue-grid article{background:#f7f9fa;border:1px solid var(--border);border-radius:9px;padding:15px}.queue-grid strong{display:block;font-size:24px}.queue-grid small{font-size:12px;color:var(--muted)}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px}
 .controls label{font-size:13px;display:grid;gap:5px}.panel{margin-top:15px}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
 th,td{border-bottom:1px solid var(--border);padding:11px;text-align:left}th{background:#f7f9fa;font-size:13px}
 #feedback{min-height:28px;color:var(--muted)}#feedback[role="alert"]{color:#9e3540}
 footer{margin:26px 0;color:var(--muted);font-size:12px}
-@media(max-width:650px){.stats{grid-template-columns:1fr}}
+@media(max-width:650px){.stats,.queue-grid{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><div><div class="subtitle">마음과 운명 사이 · ADMIN</div><h1>상담 통합관리</h1><div class="subtitle">명리상담 · MBTI · 공개 심리상담</div></div><button id="refresh" type="button">새로고침</button></header>
 <p id="feedback" role="status" aria-live="polite">관리자 인증 및 서버 연결 확인 중입니다.</p>
 <section class="stats" aria-label="상담 유형별 건수">
 <article>명리상담<strong id="saju-count">—</strong></article><article>MBTI<strong id="mbti-count">—</strong></article><article>심리상담<strong id="psy-count">—</strong></article></section>
+<section class="panel" aria-label="운영 처리 현황"><h2>처리 단계별 현황</h2><p class="subtitle">모든 수치는 개인정보 없이 집계한 건수이며 버튼으로 실제 처리를 실행하지 않습니다.</p><div class="queue-grid" id="workflow-queues"><article>접수 대기<strong id="queue-intake">—</strong><small>접수 확인 필요</small></article><article>입금 확인<strong id="queue-payment">—</strong><small>확인 전까지 승인 금지</small></article><article>관리자 검수<strong id="queue-review">—</strong><small>검수 대기</small></article><article>보고서 진행<strong id="queue-reports">—</strong><small>승인·처리·결과 준비</small></article><article>발송 확인<strong id="queue-delivery">—</strong><small>전송·상태 대조 필요</small></article><article>개인정보 처리<strong id="queue-retention">—</strong><small>파기 요청·검토 대기</small></article></div></section>
 <section class="panel"><h2>상담 신청 목록</h2>
 <div class="controls"><label>유형<select id="kind"><option value="">전체</option><option value="SAJU">명리상담</option><option value="MBTI">MBTI</option><option value="PSY">심리상담</option></select></label>
 <label>진행상태<select id="status"><option value="">전체</option><option value="RECEIVED">접수</option><option value="PENDING_PAYMENT">입금 대기</option><option value="PENDING_REVIEW">검수 대기</option><option value="APPROVED">승인</option><option value="PROCESSING">처리 중</option><option value="READY">결과서 준비</option><option value="CLOSED">완료</option><option value="CANCELLED">취소</option><option value="DELETION_PENDING">파기 대기</option></select></label>
