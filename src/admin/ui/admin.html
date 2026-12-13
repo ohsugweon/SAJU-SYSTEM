@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Cache-Control" content="no-store">
+<title>마음과 운명 사이 | 통합 관리자</title>
+<style>
+:root{--ink:#253440;--muted:#657682;--bg:#f4f6f7;--border:#dee4e7;--accent:#245866}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:1100px;margin:auto;padding:35px 22px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:27px;margin:4px 0}h2{font-size:19px;margin:0 0 16px}.subtitle{font-size:13px;color:var(--muted)}
+button,select{padding:10px;border:1px solid var(--border);border-radius:8px;background:#fff;font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.stats article,.panel{background:white;border:1px solid var(--border);border-radius:13px;padding:22px}
+.stats strong{display:block;font-size:29px;margin-top:10px}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:20px}
+.controls label{font-size:13px;display:grid;gap:5px}.panel{margin-top:15px}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{border-bottom:1px solid var(--border);padding:11px;text-align:left}th{background:#f7f9fa;font-size:13px}
+#feedback{min-height:28px;color:var(--muted)}#feedback[role="alert"]{color:#9e3540}
+footer{margin:26px 0;color:var(--muted);font-size:12px}
+@media(max-width:650px){.stats{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><div><div class="subtitle">마음과 운명 사이 · ADMIN</div><h1>상담 통합관리</h1><div class="subtitle">명리상담 · MBTI · 공개 심리상담</div></div><button id="refresh" type="button">새로고침</button></header>
+<p id="feedback" role="status" aria-live="polite">관리자 인증 및 서버 연결 확인 중입니다.</p>
+<section class="stats" aria-label="상담 유형별 건수">
+<article>명리상담<strong id="saju-count">—</strong></article><article>MBTI<strong id="mbti-count">—</strong></article><article>심리상담<strong id="psy-count">—</strong></article></section>
+<section class="panel"><h2>상담 신청 목록</h2>
+<div class="controls"><label>유형<select id="kind"><option value="">전체</option><option value="SAJU">명리상담</option><option value="MBTI">MBTI</option><option value="PSY">심리상담</option></select></label>
+<label>진행상태<select id="status"><option value="">전체</option><option value="RECEIVED">접수</option><option value="PENDING_PAYMENT">입금 대기</option><option value="PENDING_REVIEW">검수 대기</option><option value="APPROVED">승인</option><option value="PROCESSING">처리 중</option><option value="READY">결과서 준비</option><option value="CLOSED">완료</option><option value="CANCELLED">취소</option><option value="DELETION_PENDING">파기 대기</option></select></label>
+<button id="search" type="button">조회</button></div>
+<div class="table-scroll"><table><thead><tr><th>상담번호</th><th>상담 종류</th><th>상품 코드</th><th>진행상태</th><th>접수일</th></tr></thead><tbody id="case-rows"><tr><td colspan="5">서버 연결 전입니다.</td></tr></tbody></table></div></section>
+<footer>본 파일은 운영 미배포 개발 소스입니다. 관리자 로그인·MFA를 통과한 사용자의 내부 요청으로만 제공해야 합니다. 개인정보는 조회 목록에 포함하지 않습니다.</footer>
+</main><script src="./admin-dashboard.js" defer></script></body></html>
