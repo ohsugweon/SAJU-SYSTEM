@@ -29,16 +29,19 @@ function reconcileTrial({productLabel,legacyListPrice,legacyPaymentStatus,actual
  const amount=Number(actualReceivedAmount);
  const hasAmount=actualReceivedAmount!==null&&actualReceivedAmount!==undefined&&String(actualReceivedAmount).trim()!=='';
  const inconsistentAmount=hasAmount&&(!Number.isFinite(amount)||amount!==0);
- const suspiciousPayment=['입금 완료','환불 완료','부분 환불'].includes(String(legacyPaymentStatus||'').trim()) || Boolean(verifiedAt);
+ const status=String(legacyPaymentStatus||'').trim();
+ const suspiciousPayment=['입금 완료','환불 완료','부분 환불'].includes(status) || Boolean(verifiedAt);
+ const pendingForTrial=status==='입금 대기';
  const legacyPrice=Number(legacyListPrice);
  const priceDiffersFromZero=Number.isFinite(legacyPrice)&&legacyPrice!==0;
  return Object.freeze({
   isTrial:true, payableAmount:0, requiresBankVerification:false,
-  operatorReviewRequired:inconsistentAmount||suspiciousPayment,
+  operatorReviewRequired:inconsistentAmount||suspiciousPayment||pendingForTrial,
   flags:Object.freeze([...(priceDiffersFromZero?['LEGACY_LIST_PRICE_NOT_PAYABLE']:[]),
    ...(inconsistentAmount?['NONZERO_ACTUAL_RECEIPT_REVIEW']:[]),
-   ...(suspiciousPayment?['EXISTING_PAYMENT_HISTORY_REVIEW']:[])]),
-  migrationAllowed:!(inconsistentAmount||suspiciousPayment)
+   ...(suspiciousPayment?['EXISTING_PAYMENT_HISTORY_REVIEW']:[]),
+   ...(pendingForTrial?['LEGACY_TRIAL_PENDING_PAYMENT_REVIEW']:[])]),
+  migrationAllowed:!(inconsistentAmount||suspiciousPayment||pendingForTrial)
  });
 }
 module.exports={APPENDED_FIELDS,inspectAppendOnlyHeaders,smsEligibility,reconcileTrial};
