@@ -1,0 +1,12 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {initialRecord,claim,confirm,decideRetry,STATES}=require('../src/delivery-outbox');
+const email={channel:'email',idempotencyKey:'SAJU-123:INTAKE:email:v1',body:'test',recipient:'test@example.com'};
+test('metadata omits recipient and content',()=>{const r=initialRecord(email);assert.equal(r.status,'READY');assert.equal(JSON.stringify(r).includes('test@example.com'),false)});
+test('claimed then accepted is non-retriable',()=>{const first=claim(initialRecord(email));assert.equal(first.allowed,true);assert.equal(claim(first.record).allowed,false);const done=confirm(first.record,'accepted','provider-id');assert.equal(done.status,STATES.SENT);assert.equal(decideRetry(done),'SKIP_ALREADY_SENT')});
+test('indeterminate status holds for reconciliation',()=>{const r=confirm(claim(initialRecord(email)).record,'indeterminate');assert.equal(decideRetry(r),'MANUAL_RECONCILIATION')});
+test('rejected delivery cannot auto retry',()=>{const r=confirm(claim(initialRecord(email)).record,'rejected');assert.equal(decideRetry(r),'REVIEW_BEFORE_RETRY')});
+test('claimed state cannot auto retry',()=>assert.equal(decideRetry(claim(initialRecord(email)).record),'MANUAL_RECONCILIATION'));
+test('mismatched channel key blocked',()=>assert.throws(()=>initialRecord({channel:'sms',idempotencyKey:email.idempotencyKey}),/KEY_CHANNEL_MISMATCH/));
+test('unclaimed delivery cannot be marked sent',()=>assert.throws(()=>confirm(initialRecord(email),'accepted'),/NOT_CLAIMED/));
