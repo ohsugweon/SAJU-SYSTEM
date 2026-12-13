@@ -26,8 +26,8 @@ test('case id validation blocks call before network',async()=>{const c=client();
 test('already stored receipt cannot be resent',()=>assert.equal(retryDecision({receiptRecorded:true}).action,'NO_RETRY'));
 test('uncertain provider result requires reconciliation',()=>assert.equal(retryDecision({receiptRecorded:false,makeResult:{verified:true},providerOutcomeKnown:false}).action,'RECONCILE_FIRST'));
 test('successful read permits only same receipt redelivery',()=>assert.equal(retryDecision({receiptRecorded:false,makeResult:{verified:true},providerOutcomeKnown:true}).action,'REDELIVER_SAME_RECEIPT'));
-test('P15 numeric vs Make opaque IDs incompatibility blocks signing',()=>{
+test('P18 execution ID format supported, pending live provider verification',()=>{
  const x=minimalEvidence({caseId,stage,executionId,evidenceDigest:'b'.repeat(64)});
- assert.equal(x.readyForP15,false);assert.equal(x.reason,'EXECUTION_ID_SCHEMA_MISMATCH');
+ assert.equal(x.readyForP15,false);assert.equal(x.reason,'LIVE_MAKE_AUTH_UNCONFIGURED');
  assert.equal(JSON.stringify(x).includes(executionId),false);
 });
