@@ -2,7 +2,7 @@
 // P15: verifies RECEIPTS SIGNED BY OUR TRUSTED RELAY, NOT native Make webhooks.
 // No network listener, Make execution, customer data, or customer messaging.
 const {createHmac,createHash,timingSafeEqual}=require('node:crypto');
-const {MAKE,STAGES,caseContract,validateMakeEvidence}=require('./make-bridge');
+const {MAKE,STAGES,validateMakeEvidence,validExecutionId,executionKey}=require('./make-bridge');
 const CASE=/^SAJU-[0-9]{1,20}$/;
 const HEX=/^[0-9a-f]{64}$/;
 const NONCE=/^[a-zA-Z0-9_-]{16,128}$/;
@@ -27,7 +27,7 @@ function parse({raw,timestamp,nonce,signatureHex,secret,nowMs,maxSkewMs=300000})
   throw new ReceiptError('UNEXPECTED_FIELD');
  if(!CASE.test(payload.caseId||'')||!STAGES.includes(payload.stage)||
   payload.scenarioId!==MAKE[payload.stage]||
-  !Number.isSafeInteger(payload.executionId)||payload.executionId<=0||
+  !validExecutionId(payload.executionId)||
   payload.success!==true||!HEX.test(payload.evidenceDigest||''))
   throw new ReceiptError('INVALID_RECEIPT');
  return Object.freeze({...payload,nonce,receiptDigest:createHash('sha256').update(raw).digest('hex')});
@@ -50,7 +50,7 @@ async function acceptSignedReceipt({pool,secret,raw,timestamp,nonce,signatureHex
   // Replay protection survives worker restarts. Both unique constraints must be in the same DB transaction.
   const saved=await client.query(
     'INSERT INTO make_relay_receipts(case_id,stage,scenario_id,execution_id,nonce_hash,receipt_digest) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING receipt_id',
-    [item.caseId,item.stage,item.scenarioId,item.executionId,createHash('sha256').update(nonce).digest('hex'),item.receiptDigest]);
+    [item.caseId,item.stage,item.scenarioId,executionKey(item.executionId),createHash('sha256').update(nonce).digest('hex'),item.receiptDigest]);
   if(saved.rowCount!==1)throw new ReceiptError('REPLAY_OR_DUPLICATE');
   const receipt=validateMakeEvidence({caseId:item.caseId},{
    caseId:item.caseId,stage:item.stage,scenarioId:item.scenarioId,executionId:item.executionId,
