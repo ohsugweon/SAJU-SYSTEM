@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {initialRecord,claim,confirm,decideRetry,STATES}=require('../src/delivery-outbox');
+const {initialRecord,claim,confirm,decideRetry,STATES}=require('../src/notifications/delivery-outbox');
 const email={channel:'email',idempotencyKey:'SAJU-123:INTAKE:email:v1',body:'test',recipient:'test@example.com'};
 test('metadata omits recipient and content',()=>{const r=initialRecord(email);assert.equal(r.status,'READY');assert.equal(JSON.stringify(r).includes('test@example.com'),false)});
 test('claimed then accepted is non-retriable',()=>{const first=claim(initialRecord(email));assert.equal(first.allowed,true);assert.equal(claim(first.record).allowed,false);const done=confirm(first.record,'accepted','provider-id');assert.equal(done.status,STATES.SENT);assert.equal(decideRetry(done),'SKIP_ALREADY_SENT')});
