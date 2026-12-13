@@ -45,10 +45,9 @@ function retryDecision({receiptRecorded,makeResult,providerOutcomeKnown}){
 function minimalEvidence({caseId,stage,executionId,evidenceDigest}){
  if(!CASE.test(caseId||'')||!STAGES.includes(stage)||!EXEC.test(executionId||'')||
     !/^[0-9a-f]{64}$/.test(evidenceDigest||''))throw new ExecutionCheckError('INVALID_EVIDENCE');
- // Existing P15 schema expects a positive number executionId; this is incompatible
- // with Make's opaque 32-hex IDs. DO NOT issue a relay signature until DB/schema
- // and P15 validators are upgraded for opaque IDs.
- return Object.freeze({readyForP15:false,reason:'EXECUTION_ID_SCHEMA_MISMATCH',
+ // P18 adds format support but live Make API binding, signature issuance and
+ // trusted source authentication are still not configured.
+ return Object.freeze({readyForP15:false,reason:'LIVE_MAKE_AUTH_UNCONFIGURED',
    caseId,stage,executionDigest:createHash('sha256').update(executionId).digest('hex'),evidenceDigest});
 }
 module.exports={inspectExecution,retryDecision,normalizeExecution,minimalEvidence,ExecutionCheckError};
