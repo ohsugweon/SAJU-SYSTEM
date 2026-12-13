@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {prepareIntakeNotifications,koreanMobile}=require('../src/notifications/intake-notification');
+const base={caseId:'SAJU-12345',product:'명리상담 유료 상세형 (9,900원)',registrationStatus:'REGISTERED',identityConsent:true,ageConfirmed:true,email:'Example@domain.kr',mobile:'010-1234-5678',smsNoticeConsent:true};
+test('creates separate email/SMS delivery keys',()=>{const x=prepareIntakeNotifications(base);assert.equal(x.outputs.length,2);assert.equal(x.outputs[1].recipient,'+821012345678');assert.notEqual(x.outputs[0].idempotencyKey,x.outputs[1].idempotencyKey)});
+test('no SMS without permission',()=>assert.equal(prepareIntakeNotifications({...base,smsNoticeConsent:false}).outputs.length,1));
+test('bad phone does not block email',()=>assert.equal(prepareIntakeNotifications({...base,mobile:'000'}).outputs.length,1));
+test('unregistered event blocked',()=>assert.throws(()=>prepareIntakeNotifications({...base,registrationStatus:'PENDING'}),/RECEIPT_NOT_REGISTERED/));
+test('unknown product blocked',()=>assert.throws(()=>prepareIntakeNotifications({...base,product:'other'}),/UNSUPPORTED_PRODUCT/));
+test('missing consent blocked',()=>assert.throws(()=>prepareIntakeNotifications({...base,identityConsent:false}),/CONSENT_REQUIRED/));
+test('mobile normalization',()=>{assert.equal(koreanMobile('821012345678'),'+821012345678');assert.equal(koreanMobile('0111234567'),null)});
