@@ -1,0 +1,15 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {RESPONSE_HEADERS,CASE_HEADERS,PAYMENT_HEADERS,auditHeaders,productFor,migrationPlan}=require('../src/integration/legacy-schema');
+const data=()=>({response:[...RESPONSE_HEADERS],case:[...CASE_HEADERS],payment:[...PAYMENT_HEADERS]});
+test('actual observed headers reveal missing SMS prerequisites',()=>{const a=auditHeaders(data());assert.equal(a.readyForMigration,false);assert(a.blockers.includes('MISSING_MOBILE_FIELD'));assert(a.blockers.includes('MISSING_SMS_NOTICE_CONSENT'))});
+test('schema comparison uses exact array index, not guessed columns',()=>{const x=data();x.response[14]='changed';assert(auditHeaders(x).blockers.includes('COLUMN_ORDER_CHANGED'))});
+test('required column removal blocks migration',()=>{const x=data();x.case=x.case.filter(h=>h!=='정식동의버전');assert(auditHeaders(x).blockers.includes('MISSING_REQUIRED_HEADERS'))});
+test('paid detail exact mapping',()=>assert.deepEqual(productFor('명리상담 유료 상세형 (9,900원)'),{code:'PAID_DETAIL',price:9900}));
+test('trial detail payable is zero',()=>assert.deepEqual(productFor('명리상담 상세형 무료 체험 (0원)'),{code:'TRIAL_DETAIL',price:0}));
+test('trial deep payable is zero',()=>assert.deepEqual(productFor('명리상담 심화형 무료 체험 (0원)'),{code:'TRIAL_DEEP',price:0}));
+test('unrecognized product blocked',()=>assert.throws(()=>productFor('other'),/UNKNOWN_PRODUCT/));
+test('never fabricate SMS source',()=>assert.equal(migrationPlan().sms.source,null));
+test('payment requires verified evidence not list price',()=>assert.match(migrationPlan().payment.note,/Never equate/));
+test('private data flagged for encrypted-only target',()=>assert.equal(migrationPlan().pii.target,'case_secrets'));
