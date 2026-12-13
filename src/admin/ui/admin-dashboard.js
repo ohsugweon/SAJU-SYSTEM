@@ -23,13 +23,17 @@
   if($('kind').value)q.set('kind',$('kind').value);
   if($('status').value)q.set('status',$('status').value);
   try{
-   const [summary,cases]=await Promise.all([get('/api/admin/summary'),get('/api/admin/cases?'+q)]);
+   const [summary,cases,workflow]=await Promise.all([get('/api/admin/summary'),get('/api/admin/cases?'+q),get('/api/admin/workflow')]);
    if(current!==seq)return;
    const totals={SAJU:0,MBTI:0,PSY:0};
    for(const item of summary.counts||[])if(Object.hasOwn(totals,item.kind))totals[item.kind]+=Number(item.count)||0;
    for(const kind of Object.keys(totals))$(kind.toLowerCase()+'-count').textContent=String(totals[kind]);
+   const categories=['intake','payment','review','reports','delivery','retention'];
+   const observed=new Map((workflow.queues||[]).map(x=>[x.category,x.count]));
+   if(workflow.readOnly!==true||workflow.personalDataIncluded!==false||observed.size!==categories.length||categories.some(x=>!Number.isSafeInteger(observed.get(x))||observed.get(x)<0))throw Error('운영 집계 응답이 올바르지 않습니다.');
+   for(const key of categories)$('queue-'+key).textContent=String(observed.get(key));
    rows(cases.items);feedback('조회 완료 · 최대 25건');
-  }catch(error){if(current!==seq)return;rows([]);for(const k of ['saju','mbti','psy'])$(k+'-count').textContent='—';feedback(error.message||'서버 오류',true)}
+  }catch(error){if(current!==seq)return;rows([]);for(const k of ['saju','mbti','psy'])$(k+'-count').textContent='—';for(const k of ['intake','payment','review','reports','delivery','retention'])$('queue-'+k).textContent='—';feedback(error.message||'서버 오류',true)}
   finally{if(current===seq){$('refresh').disabled=false;$('search').disabled=false}}
  }
  $('refresh').addEventListener('click',refresh);
