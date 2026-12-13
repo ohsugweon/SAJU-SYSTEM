@@ -1,0 +1,54 @@
+name: P24 disposable full PostgreSQL dump and restore
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  synthetic-full-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: saju_test
+          POSTGRES_USER: saju_ci
+          POSTGRES_PASSWORD: synthetic_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saju_ci -d saju_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      P24_SYNTHETIC_ONLY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install temporary PostgreSQL test driver
+        run: npm install --no-save --no-audit --no-fund pg@8.13.1
+      - name: Use official PostgreSQL 16 dump/restore inside disposable runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tempdir="$(mktemp -d)"
+          trap 'rm -rf "$tempdir"; unset P24_SECRET_HEX' EXIT
+          export P24_SECRET_HEX="$(openssl rand -hex 32)"
+          node scripts/p24-db-fixture.js init
+          docker run --rm --network host -e PGPASSWORD=synthetic_ci_password postgres:16 \
+            pg_dump --format=custom --no-owner --no-acl --host=127.0.0.1 \
+            --username=saju_ci --dbname=p24_synthetic_source > "$tempdir/p24-plain.dump"
+          test -s "$tempdir/p24-plain.dump"
+          node scripts/p24-archive.js encrypt "$tempdir/p24-plain.dump" "$tempdir/p24-encrypted.bin"
+          rm "$tempdir/p24-plain.dump"
+          node scripts/p24-archive.js decrypt "$tempdir/p24-encrypted.bin" "$tempdir/p24-restored.dump"
+          docker run --rm --network host -e PGPASSWORD=synthetic_ci_password -i postgres:16 \
+            pg_restore --exit-on-error --no-owner --no-acl --host=127.0.0.1 \
+            --username=saju_ci --dbname=p24_synthetic_restored < "$tempdir/p24-restored.dump"
+          node scripts/p24-db-fixture.js verify
