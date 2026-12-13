@@ -88,8 +88,10 @@ test('old CSRF token cannot be reused with newly issued session',async()=>{
 test('session remains valid for read while directory unchanged',async()=>{
  const f=fixture(),t=await f.session.issue({});
  assert.equal((await f.session.verifySession({headers:{cookie:t.cookie}})).role,'OWNER');
- assert.equal((await f.session.checkCsrf({headers:{cookie:t.cookie,'x-csrf-token':t.csrfToken}},
-  await f.session.verifySession({headers:{cookie:t.cookie}})),true);
+ const verified=await f.session.verifySession({headers:{cookie:t.cookie}});
+ const allowed=await f.session.checkCsrf(
+  {headers:{cookie:t.cookie,'x-csrf-token':t.csrfToken}},verified);
+ assert.equal(allowed,true);
 });
 test('missing authoritative dependencies never silently allow login',()=>assert.throws(
  ()=>createAuthorityBoundSession({}),/TRUSTED_IDP_AND_DIRECTORY_REQUIRED/));
