@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../src/admin/ui/admin.html'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'../src/admin/ui/admin-dashboard.js'),'utf8');
+test('noindex for admin page',()=>assert.match(html,/noindex,nofollow/));
+test('no customer samples in admin page',()=>assert.doesNotMatch(html,/private@example\.org|010-\d{4}/));
+test('read only same origin API',()=>{assert.match(js,/method:'GET'/);assert.match(js,/credentials:'same-origin'/);assert.doesNotMatch(js,/localStorage|sessionStorage/)});
+test('API data inserted as plain text',()=>{assert.match(js,/td\.textContent/);assert.doesNotMatch(js,/innerHTML|insertAdjacentHTML/)});
+test('all referenced ids present',()=>{for(const id of ['refresh','search','kind','status','case-rows','feedback','saju-count','mbti-count','psy-count'])assert.ok(html.includes('id="'+id+'"'))});
+test('no approval or send controls',()=>assert.doesNotMatch(html,/id="approve"|id="send"|id="delete"/));
