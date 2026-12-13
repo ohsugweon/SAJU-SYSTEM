@@ -8,6 +8,11 @@ const MAKE=Object.freeze({
  INTAKE:8880453,CALCULATION:8882625,AI_REVIEW:8951412,PDF_CREATED:8951444
 });
 class BridgeError extends Error {constructor(code){super(code);this.code=code}}
+// Make's current execution IDs are opaque 32-hex strings. Preserve synthetic legacy
+// numeric IDs during a versioned DB migration; never coerce opaque IDs to numbers.
+const OPAQUE_EXECUTION=/^[0-9a-f]{32}$/;
+function validExecutionId(id){return (typeof id==='string'&&OPAQUE_EXECUTION.test(id)) || (Number.isSafeInteger(id)&&id>0)}
+function executionKey(id){if(!validExecutionId(id))throw new BridgeError('INVALID_EXECUTION_ID');return String(id)}
 function caseContract({caseId,sourceRow,productLabel,consentVersion}) {
  if(!CASE.test(caseId||'')||!Number.isSafeInteger(sourceRow)||sourceRow<2||
    caseId!=='SAJU-'+sourceRow)throw new BridgeError('LEGACY_ID_MISMATCH');
@@ -22,7 +27,7 @@ function validateMakeEvidence(contract,evidence){
  if(evidence.scenarioId!==MAKE[evidence.stage])throw new BridgeError('WRONG_SCENARIO');
  if(evidence.caseId!==contract.caseId)throw new BridgeError('CROSS_CASE_EVIDENCE');
  if(evidence.trustedSource!==true||evidence.success!==true||
-    !Number.isSafeInteger(evidence.executionId)||evidence.executionId<=0)
+    !validExecutionId(evidence.executionId))
   throw new BridgeError('UNVERIFIED_MAKE_EXECUTION');
  // All evidence is an opaque receipt. No report text, original form response or JSON is accepted.
  const allowed=['stage','scenarioId','caseId','trustedSource','success','executionId','evidenceDigest'];
@@ -39,7 +44,7 @@ function verifyPipeline({contract,receipts,serviceConsent,adminApproved,paymentV
   if(r.stage!==STAGES[i])throw new BridgeError('OUT_OF_ORDER');
   return validateMakeEvidence(contract,r);
  });
- if(new Set(validated.map(x=>x.executionId)).size!==STAGES.length)throw new BridgeError('REUSED_EXECUTION_ID');
+ if(new Set(validated.map(x=>executionKey(x.executionId))).size!==STAGES.length)throw new BridgeError('REUSED_EXECUTION_ID');
  const blocks=[];
  if(serviceConsent!==true)blocks.push('SERVICE_CONSENT_REQUIRED');
  if(adminApproved!==true)blocks.push('ADMIN_APPROVAL_REQUIRED');
@@ -50,4 +55,4 @@ function verifyPipeline({contract,receipts,serviceConsent,adminApproved,paymentV
   blocks:Object.freeze(blocks),completedStages:Object.freeze([...STAGES]),
   customerEmailSent:false,customerSmsSent:false,providerInvoked:false});
 }
-module.exports={MAKE,STAGES,BridgeError,caseContract,validateMakeEvidence,verifyPipeline};
+module.exports={MAKE,STAGES,BridgeError,caseContract,validateMakeEvidence,verifyPipeline,validExecutionId,executionKey};
