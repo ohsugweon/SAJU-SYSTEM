@@ -12,7 +12,8 @@ const TABLES=Object.freeze([
  'counsel_cases','case_secrets','consent_records','workflow_events',
  'delivery_outbox','stored_documents','audit_events','retention_queue',
  'verified_payments','mbti_assessment_tracking','public_counseling_tracking',
- 'report_review_events','make_relay_receipts'
+ 'report_review_events','make_relay_receipts','admin_authorities','admin_sessions',
+ 'admin_authority_audit','admin_oidc_states','admin_login_audit'
 ]);
 const connection=db=>URL_BASE+db;
 async function initialize(){
@@ -26,7 +27,7 @@ async function initialize(){
  }finally{await pool.end()}
  const source=new Pool({connectionString:connection(DATABASES[0])});
  try{
-  for(let n=1;n<=6;n++){
+  for(let n=1;n<=8;n++){
    const p=path.resolve(__dirname,'../db/migrations/'+String(n).padStart(3,'0')+'_');
    const file=fs.readdirSync(path.dirname(p)).find(v=>v.startsWith(path.basename(p))&&v.endsWith('.sql'));
    assert.ok(file,'migration '+n);
@@ -51,6 +52,11 @@ async function initialize(){
   await source.query("INSERT INTO mbti_assessment_tracking(case_id,state,provider_code) VALUES('MBTI-240001','RECEIVED','SYNTHETIC')");
   await source.query("INSERT INTO counsel_cases(case_id,case_kind,product_code,status,source_system,subject_ref) VALUES('PSY-240001','PSY','NONE','RECEIVED','P24_SYNTHETIC','synthetic')");
   await source.query("INSERT INTO public_counseling_tracking(case_id,state) VALUES('PSY-240001','PRIVATE_RECEIVED')");
+  await source.query("INSERT INTO admin_authorities(subject_id,role,enabled,session_not_before_ms) VALUES('synthetic-p24-admin','OWNER',true,0)");
+  await source.query("INSERT INTO admin_sessions(token_hash,subject_id,role,csrf_hash,auth_time_ms,expires_at_ms) VALUES($1,'synthetic-p24-admin','OWNER',$2,1000000000000,2000000000000)",['d'.repeat(64),'e'.repeat(64)]);
+  await source.query("INSERT INTO admin_authority_audit(subject_id,actor_subject_id,previous_role,next_role,previous_enabled,next_enabled,action) VALUES('synthetic-p24-admin','synthetic-p24-admin','OWNER','OWNER',true,true,'FORCE_LOGOUT')");
+  await source.query("INSERT INTO admin_oidc_states(state_hash,nonce,code_verifier,browser_hash,expires_at_ms) VALUES($1,$2,$3,$4,2000000000000)",['f'.repeat(64),'n'.repeat(43),'v'.repeat(43),'a'.repeat(64)]);
+  await source.query("INSERT INTO admin_login_audit(event_type,state_hash) VALUES('START',$1)",['f'.repeat(64)]);
  }finally{await source.end()}
 }
 async function fingerprint(pool){
@@ -70,13 +76,18 @@ async function verify(){
  try {
   const [first,second]=await Promise.all([fingerprint(from),fingerprint(to)]);
   assert.deepEqual(second,first,'full schema table data hashes must be identical');
-  assert.equal(Object.keys(first.tables).length,13);
+  assert.equal(Object.keys(first.tables).length,18);
   assert.equal(first.tables.case_secrets.count,1);
   assert.equal(first.tables.verified_payments.count,1);
   assert.equal(first.tables.consent_records.count,1);
   assert.equal(first.tables.audit_events.count,1);
   assert.equal(first.tables.make_relay_receipts.count,1);
   assert.equal(first.tables.stored_documents.count,1);
+  assert.equal(first.tables.admin_authorities.count,1);
+  assert.equal(first.tables.admin_sessions.count,1);
+  assert.equal(first.tables.admin_authority_audit.count,1);
+  assert.equal(first.tables.admin_oidc_states.count,1);
+  assert.equal(first.tables.admin_login_audit.count,1);
   assert.equal(first.tables.mbti_assessment_tracking.count,1);
   assert.equal(first.tables.public_counseling_tracking.count,1);
   const out=await to.query("SELECT status,attempts,provider_message_id FROM delivery_outbox");
@@ -86,7 +97,7 @@ async function verify(){
   assert.ok(Number(seq.rows[0].val)>1,'sequence state must be restored too');
   const noReal=await to.query("SELECT count(*)::int AS n FROM counsel_cases WHERE source_system <> 'P24_SYNTHETIC'");
   assert.equal(noReal.rows[0].n,0);
-  process.stdout.write('P24_OFFICIAL_PG_RESTORE_VERIFIED tables=13 synthetic_records='+first.nonempty+' customer_messages=0\n');
+  process.stdout.write('P24_OFFICIAL_PG_RESTORE_VERIFIED tables=18 synthetic_records='+first.nonempty+' customer_messages=0\n');
  }finally{await Promise.all([from.end(),to.end()])}
 }
 const task=process.argv[2];
