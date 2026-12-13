@@ -1,0 +1,15 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {randomBytes}=require('node:crypto');
+const {encryptSnapshot,decryptSnapshot,restoreSynthetic}=require('../src/deploy/synthetic-backup');
+const key=randomBytes(32);
+const data=()=>({counsel_cases:[{case_id:'SAJU-230001',case_kind:'SAJU',product_code:'FREE_BASIC',status:'RECEIVED',source_system:'P23_SYNTHETIC',source_record_id:'230001',subject_ref:'synthetic'}],workflow_events:[{case_id:'SAJU-230001',event_type:'MAKE_STAGE_CONFIRMED',event_key:'SAJU-230001:MAKE:INTAKE:v1',event_payload:{stage:'INTAKE'}}],stored_documents:[{document_id:'00000000-0000-4000-8000-000000000023',case_id:'SAJU-230001',document_kind:'REPORT_PDF',object_storage_key:'p23/synthetic/report.pdf',sha256_hex:'a'.repeat(64)}]});
+test('AES-256-GCM synthetic archive encrypts and decrypts exact fixture',()=>{const d=data(),a=encryptSnapshot(d,key);assert.deepEqual(decryptSnapshot(a,key),d);assert.equal(JSON.stringify(a).includes('SAJU-230001'),false)});
+test('wrong key must fail authentication',()=>{const a=encryptSnapshot(data(),key);assert.throws(()=>decryptSnapshot(a,randomBytes(32)),/BACKUP_AUTHENTICATION_FAILED/)});
+test('tampered encrypted data must fail',()=>{const a=encryptSnapshot(data(),key);const changed={...a,tag:'0'.repeat(32)};assert.throws(()=>decryptSnapshot(changed,key),/BACKUP_AUTHENTICATION_FAILED/)});
+test('real customer source is never archived',()=>{const d=data();d.counsel_cases[0].source_system='GOOGLE_FORMS';assert.throws(()=>encryptSnapshot(d,key),/REAL_DATA_OR_DUPLICATE_FORBIDDEN/)});
+test('confidential extra row fields never archived',()=>{const d=data();d.counsel_cases[0].email='private@example.invalid';assert.throws(()=>encryptSnapshot(d,key),/INVALID_SNAPSHOT_ROW/)});
+test('real object storage references blocked',()=>{const d=data();d.stored_documents[0].object_storage_key='customer/private.pdf';assert.throws(()=>encryptSnapshot(d,key),/UNSAFE_DOCUMENT_REFERENCE/)});
+test('arbitrary SQL restore impossible before pool used when envelope forged',async()=>{await assert.rejects(restoreSynthetic({connect:async()=>{throw Error('MUST_NOT_CONNECT')}},{},key),/INVALID_BACKUP_ENVELOPE/)});
+test('invalid encryption key rejected',()=>assert.throws(()=>encryptSnapshot(data(),Buffer.alloc(5)),/BACKUP_KEY_REQUIRED/));
