@@ -8,11 +8,29 @@ permissions:
 jobs:
   unit-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: saju_test
+          POSTGRES_USER: saju_ci
+          POSTGRES_PASSWORD: synthetic_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saju_ci -d saju_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgresql://saju_ci:synthetic_ci_password@localhost:5432/saju_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run node tests without credentials
+      - name: Install isolated PostgreSQL test client
+        run: npm install --no-save --no-audit --no-fund pg@8.13.1
+      - name: Run unit and disposable PostgreSQL integration tests
         run: node --test tests/*.test.js
