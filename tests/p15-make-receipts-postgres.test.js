@@ -24,6 +24,7 @@ test('P15 PostgreSQL: ordered signed receipts, replay/duplicate/cross-case rejec
  try {
   await pool.query(sql('001_core_schema.sql'));
   await pool.query(sql('005_make_relay_receipts.sql'));
+  await pool.query(sql('006_make_execution_id_text.sql'));
   await pool.query("INSERT INTO counsel_cases(case_id,case_kind,product_code,source_system,subject_ref) VALUES('SAJU-950001','SAJU','FREE_BASIC','P15_SYNTHETIC','synthetic')");
   const second=signed('CALCULATION',8882625,950102,'nonce_test_012345678901');
   await assert.rejects(acceptSignedReceipt({pool,...second}),/DUPLICATE_OR_OUT_OF_ORDER/);
